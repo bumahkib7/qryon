@@ -32,5 +32,6 @@ child.on('error', (err) => {
 });
 
 child.on('close', (code) => {
-  process.exit(code || 0);
+  // Node reports a null exit code when a signal terminates the scanner.
+  process.exit(code ?? 1);
 });
