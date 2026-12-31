@@ -105,7 +105,11 @@ cache/
     println!("{} Qryon initialized successfully!", Theme::success_mark());
     println!();
     println!("  {}", "Configuration:".cyan().bold());
-    println!("  {} Config file: {}", Theme::bullet(), "qryon.toml".yellow());
+    println!(
+        "  {} Config file: {}",
+        Theme::bullet(),
+        "qryon.toml".yellow()
+    );
     println!(
         "  {} Profile: {} ({})",
         Theme::bullet(),

@@ -170,7 +170,9 @@ pub fn run(args: DoctorArgs) -> Result<()> {
     if all_ok {
         println!(
             "{}",
-            "✅ All checks passed! Qryon is ready to use.".green().bold()
+            "✅ All checks passed! Qryon is ready to use."
+                .green()
+                .bold()
         );
     } else {
         println!(

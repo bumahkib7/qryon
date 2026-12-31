@@ -795,7 +795,7 @@ impl OsvProvider {
         for chunk in uncached_packages.chunks(1000) {
             let batch_results = self.osv_batch_query(chunk)?;
 
-            for (pkg, vulns) in chunk.iter().zip(batch_results.into_iter()) {
+            for (pkg, vulns) in chunk.iter().zip(batch_results) {
                 let cache_key = (
                     pkg.ecosystem.to_string(),
                     pkg.name.clone(),

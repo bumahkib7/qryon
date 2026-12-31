@@ -229,7 +229,8 @@ impl SemgrepRuleEngine {
         language: Language,
         exclude_ids: &HashSet<String>,
     ) -> Vec<Finding> {
-        self.runner.check_excluding(content, path, language, exclude_ids)
+        self.runner
+            .check_excluding(content, path, language, exclude_ids)
     }
 
     /// Check multiple files in parallel

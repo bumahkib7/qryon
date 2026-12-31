@@ -1,8 +1,8 @@
 //! Rule matcher - applies rules to source code and generates findings
 
 use crate::{
-    embedded::MatchStrategy, pattern::PatternMatcher, ts_matcher::TreeSitterMatcher,
-    PatternClause, PatternOperator, Result, Rule,
+    embedded::MatchStrategy, pattern::PatternMatcher, ts_matcher::TreeSitterMatcher, PatternClause,
+    PatternOperator, Result, Rule,
 };
 use rma_common::{Finding, FindingCategory, FindingSource, Language, SourceLocation};
 use std::collections::HashSet;
@@ -149,13 +149,7 @@ impl CompiledRule {
             if !ts_matches.is_empty() {
                 return ts_matches
                     .iter()
-                    .filter(|m| {
-                        !self
-                            .matcher
-                            .patterns_not
-                            .iter()
-                            .any(|p| p.matches(&m.text))
-                    })
+                    .filter(|m| !self.matcher.patterns_not.iter().any(|p| p.matches(&m.text)))
                     .map(|m| self.create_finding(path, m.line, m.text.trim(), language))
                     .collect();
             }
@@ -250,8 +244,18 @@ impl CompiledRule {
             category: infer_category(&self.rule),
             subcategory: self.rule.metadata.subcategory.clone(),
             technology: self.rule.metadata.technology.clone(),
-            impact: self.rule.metadata.impact.as_ref().map(|i| format!("{:?}", i).to_uppercase()),
-            likelihood: self.rule.metadata.likelihood.as_ref().map(|l| format!("{:?}", l).to_uppercase()),
+            impact: self
+                .rule
+                .metadata
+                .impact
+                .as_ref()
+                .map(|i| format!("{:?}", i).to_uppercase()),
+            likelihood: self
+                .rule
+                .metadata
+                .likelihood
+                .as_ref()
+                .map(|l| format!("{:?}", l).to_uppercase()),
             source: FindingSource::Builtin,
             fingerprint: None,
             properties: if props.is_empty() { None } else { Some(props) },
@@ -264,13 +268,11 @@ impl CompiledRule {
 
         // Default subcategory for builtin findings missing it
         if finding.subcategory.is_none() && finding.source == FindingSource::Builtin {
-            finding.subcategory = Some(vec![
-                if finding.category == FindingCategory::Security {
-                    "vuln".to_string()
-                } else {
-                    "other".to_string()
-                }
-            ]);
+            finding.subcategory = Some(vec![if finding.category == FindingCategory::Security {
+                "vuln".to_string()
+            } else {
+                "other".to_string()
+            }]);
         }
 
         finding.compute_fingerprint();

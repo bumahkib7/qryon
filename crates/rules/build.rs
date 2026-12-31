@@ -317,13 +317,11 @@ fn compile_rule(raw: RawRule) -> CompiledRule {
     // Normalize subcategory to canonical buckets
     let subcategory = metadata.subcategory.map(|subs| {
         subs.into_iter()
-            .map(|s| {
-                match s.to_lowercase().as_str() {
-                    "vuln" | "vulnerability" => "vuln".to_string(),
-                    "audit" | "hardening" | "security-audit" => "audit".to_string(),
-                    "best-practice" | "best-practices" | "style" => "style".to_string(),
-                    other => other.to_lowercase(),
-                }
+            .map(|s| match s.to_lowercase().as_str() {
+                "vuln" | "vulnerability" => "vuln".to_string(),
+                "audit" | "hardening" | "security-audit" => "audit".to_string(),
+                "best-practice" | "best-practices" | "style" => "style".to_string(),
+                other => other.to_lowercase(),
             })
             .collect()
     });
@@ -987,9 +985,10 @@ fn translate_index_pattern(pattern: &str, lang: &str) -> Option<String> {
 /// literally from the pattern.
 fn translate_binary_op_pattern(pattern: &str, lang: &str) -> Option<String> {
     // Match: $VAR op $VAR — supports common operators
-    let bin_re =
-        regex::Regex::new(r"^(\$\w+)\s*(==|!=|<=|>=|<|>|\+|-|\*|/|%|\|\||&&|and|or|in|not\s+in)\s*(\$\w+)$")
-            .ok()?;
+    let bin_re = regex::Regex::new(
+        r"^(\$\w+)\s*(==|!=|<=|>=|<|>|\+|-|\*|/|%|\|\||&&|and|or|in|not\s+in)\s*(\$\w+)$",
+    )
+    .ok()?;
     let caps = bin_re.captures(pattern.trim())?;
     let _lhs = caps.get(1)?.as_str();
     let op = caps.get(2)?.as_str();
@@ -1197,21 +1196,15 @@ fn translate_conditional_pattern(pattern: &str, lang: &str) -> Option<String> {
     let _caps = if_re.captures(pattern.trim())?;
 
     let query = match lang {
-        "python" => {
-            r#"(if_statement condition: (_) @cond) @if"#.to_string()
-        }
+        "python" => r#"(if_statement condition: (_) @cond) @if"#.to_string(),
         "javascript" | "typescript" => {
             r#"(if_statement condition: (parenthesized_expression (_) @cond)) @if"#.to_string()
         }
         "java" => {
             r#"(if_statement condition: (parenthesized_expression (_) @cond)) @if"#.to_string()
         }
-        "go" => {
-            r#"(if_statement condition: (_) @cond) @if"#.to_string()
-        }
-        "rust" => {
-            r#"(if_expression condition: (_) @cond) @if"#.to_string()
-        }
+        "go" => r#"(if_statement condition: (_) @cond) @if"#.to_string(),
+        "rust" => r#"(if_expression condition: (_) @cond) @if"#.to_string(),
         _ => return None,
     };
 

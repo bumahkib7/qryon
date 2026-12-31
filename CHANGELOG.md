@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The npm wrapper now exits with status 1 if a signal terminates the scanner. Previously it reported success.
+
 ## [0.20.0] - 2026-02-10
 
 ### Added

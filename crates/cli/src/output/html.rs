@@ -217,7 +217,7 @@ fn calculate_rule_breakdown(findings: &[FindingRow]) -> Vec<RuleStats> {
     }
 
     let mut stats: Vec<RuleStats> = stats_map.into_values().collect();
-    stats.sort_by(|a, b| b.count.cmp(&a.count));
+    stats.sort_by_key(|s| std::cmp::Reverse(s.count));
     stats
 }
 

@@ -190,10 +190,8 @@ mod tests {
     #[test]
     #[cfg(feature = "tree-sitter-matching")]
     fn test_tree_sitter_unsupported_language() {
-        let matcher = TreeSitterMatcher::new(
-            r#"(call function: (identifier) @func)"#.to_string(),
-            vec![],
-        );
+        let matcher =
+            TreeSitterMatcher::new(r#"(call function: (identifier) @func)"#.to_string(), vec![]);
         // Unknown language should return empty
         let matches = matcher.find_matches("some code", Language::Unknown);
         assert!(matches.is_empty());

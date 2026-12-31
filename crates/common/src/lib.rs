@@ -10,13 +10,12 @@ pub use config::{
     AllowConfig, AllowType, Baseline, BaselineConfig, BaselineEntry, BaselineMode,
     CURRENT_CONFIG_VERSION, ConfigLoadResult, ConfigSource, ConfigWarning,
     DEFAULT_EXAMPLE_IGNORE_PATHS, DEFAULT_GENERATED_IGNORE_PATHS, DEFAULT_TEST_IGNORE_PATHS,
-    DEFAULT_VENDOR_IGNORE_PATHS,
-    EffectiveConfig, Fingerprint, GosecProviderConfig, InlineSuppression, OsvEcosystem,
-    OsvProviderConfig, OxcProviderConfig, OxlintProviderConfig, PmdProviderConfig, Profile,
-    ProfileThresholds, ProfilesConfig, ProviderType, ProvidersConfig, RULES_ALWAYS_ENABLED,
-    RmaTomlConfig, RulesConfig, RulesetsConfig, ScanConfig, SuppressionConfig, SuppressionEngine,
-    SuppressionResult, SuppressionSource, SuppressionType, ThresholdOverride, WarningLevel,
-    parse_expiration_days, parse_inline_suppressions,
+    DEFAULT_VENDOR_IGNORE_PATHS, EffectiveConfig, Fingerprint, GosecProviderConfig,
+    InlineSuppression, OsvEcosystem, OsvProviderConfig, OxcProviderConfig, OxlintProviderConfig,
+    PmdProviderConfig, Profile, ProfileThresholds, ProfilesConfig, ProviderType, ProvidersConfig,
+    RULES_ALWAYS_ENABLED, RmaTomlConfig, RulesConfig, RulesetsConfig, ScanConfig,
+    SuppressionConfig, SuppressionEngine, SuppressionResult, SuppressionSource, SuppressionType,
+    ThresholdOverride, WarningLevel, parse_expiration_days, parse_inline_suppressions,
 };
 
 use serde::{Deserialize, Serialize};

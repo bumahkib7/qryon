@@ -126,7 +126,7 @@ fn get_engine_counts(results: &[FileAnalysis]) -> Vec<(String, usize)> {
     }
 
     let mut sorted: Vec<_> = counts.into_iter().collect();
-    sorted.sort_by(|a, b| b.1.cmp(&a.1));
+    sorted.sort_by_key(|s| std::cmp::Reverse(s.1));
     sorted
 }
 
@@ -141,7 +141,7 @@ fn get_top_issues(results: &[FileAnalysis], limit: usize) -> Vec<(String, usize)
     }
 
     let mut sorted: Vec<_> = rule_counts.into_iter().collect();
-    sorted.sort_by(|a, b| b.1.cmp(&a.1));
+    sorted.sort_by_key(|s| std::cmp::Reverse(s.1));
     sorted.truncate(limit);
     sorted
 }
@@ -231,7 +231,7 @@ fn print_grouped_by_rule(
     }
 
     let mut rules: Vec<_> = by_rule.into_iter().collect();
-    rules.sort_by(|a, b| b.1.len().cmp(&a.1.len())); // Sort by count descending
+    rules.sort_by_key(|r| std::cmp::Reverse(r.1.len())); // Sort by count descending
 
     let mut displayed = 0;
 
@@ -473,18 +473,25 @@ fn print_snippet(finding: &Finding) {
     if let Some(ref snippet) = finding.snippet {
         let lines: Vec<&str> = snippet.lines().collect();
         let total = lines.len();
-        let finding_span = finding.location.end_line.saturating_sub(finding.location.start_line) + 1;
+        let finding_span = finding
+            .location
+            .end_line
+            .saturating_sub(finding.location.start_line)
+            + 1;
         // Estimate which line number the snippet starts at
         let first_line_num = if total > finding_span {
-            finding.location.start_line.saturating_sub((total - finding_span) / 2)
+            finding
+                .location
+                .start_line
+                .saturating_sub((total - finding_span) / 2)
         } else {
             finding.location.start_line
         };
 
         for (i, line) in lines.iter().enumerate().take(7) {
             let line_num = first_line_num + i;
-            let is_target = line_num >= finding.location.start_line
-                && line_num <= finding.location.end_line;
+            let is_target =
+                line_num >= finding.location.start_line && line_num <= finding.location.end_line;
             if is_target {
                 println!(
                     "    {} {} {}",

@@ -329,16 +329,23 @@ pub const DEFAULT_VENDOR_IGNORE_PATHS: &[&str] = &[
 /// Override with --include-generated or rma.toml config
 pub const DEFAULT_GENERATED_IGNORE_PATHS: &[&str] = &[
     // Kubernetes generated
-    "**/zz_generated.*", "**/zz_generated_*",
+    "**/zz_generated.*",
+    "**/zz_generated_*",
     // Generic generated markers
-    "**/*_generated.*", "**/*_generated_*",
+    "**/*_generated.*",
+    "**/*_generated_*",
     "**/generated/**",
     // Protocol Buffers
-    "**/*.pb.go", "**/*.pb.cc", "**/*.pb.h",
-    "**/*_pb2.py", "**/*_pb2_grpc.py",
+    "**/*.pb.go",
+    "**/*.pb.cc",
+    "**/*.pb.h",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
     "**/*_grpc.pb.go",
     // Go code generation
-    "**/*.gen.go", "**/*.gen.ts", "**/*.gen.js",
+    "**/*.gen.go",
+    "**/*.gen.ts",
+    "**/*.gen.js",
     "**/wire_gen.go",
     // Deep copy / deep equal generated
     "**/*_deepcopy.go",
@@ -2589,7 +2596,9 @@ impl SuppressionEngine {
             }
 
             // 5b. Check generated file patterns
-            if !self.include_generated && Self::matches_patterns(&path_str, &self.generated_patterns) {
+            if !self.include_generated
+                && Self::matches_patterns(&path_str, &self.generated_patterns)
+            {
                 return SuppressionResult::suppressed(
                     SuppressionSource::PathGenerated,
                     "Path matches generated file pattern".to_string(),
