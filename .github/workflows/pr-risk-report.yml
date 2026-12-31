@@ -1,0 +1,99 @@
+name: PR Risk Report
+
+# SECURITY: pull_request_target runs with a write-capable token, using the
+# workflow from the base branch, so a PR cannot edit or disable this report.
+# That is only safe because this job never checks out, builds or runs PR code.
+# Do NOT add a checkout step here. Anything that runs PR code belongs in
+# pr-checks.yml, which gets a read-only token and no secrets.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: pr-risk-report-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: Risk report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const MARKER = '<!-- qryon-pr-risk-report -->';
+            const RULES = [
+              { level: 'HIGH', re: /^\.github\/|^action\.yml$/, why: 'Changes CI or the published GitHub Action. Can expose tokens or secrets.' },
+              { level: 'HIGH', re: /^npm\/(install\.js|package\.json|\.npmrc)$/, why: 'Can run code on every user\'s machine during `npm install`.' },
+              { level: 'HIGH', re: /^install\.(sh|ps1)$/, why: 'Users run this installer directly on their machine.' },
+              { level: 'HIGH', re: /(^|\/)build\.rs$|(^|\/)\.cargo\//, why: 'Runs code at build time, including on the release machines.' },
+              { level: 'HIGH', re: /^(Dockerfile[^/]*|Cross\.toml|Makefile|\.pre-commit-hooks\.yaml)$|^homebrew\//, why: 'Changes how Qryon is built or shipped.' },
+              { level: 'HIGH', re: /^(CODEOWNERS|\.gitmodules)$|^external\//, why: 'Changes who must approve code, or where third-party code comes from.' },
+              { level: 'MEDIUM', re: /(^|\/)(Cargo\.toml|Cargo\.lock|package\.json|package-lock\.json)$/, why: 'May add or change dependencies.' },
+              { level: 'MEDIUM', re: /^npm\/bin\//, why: 'Runs every time an npm user starts Qryon.' },
+              { level: 'MEDIUM', re: /^crates\/plugins\//, why: 'Plugin code. Check what plugins are allowed to access.' },
+            ];
+            // Hidden or direction-changing characters can make code read
+            // differently from what it does ("Trojan Source").
+            const HIDDEN = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/;
+
+            const pr = context.payload.pull_request;
+            const repo = context.repo;
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...repo, pull_number: pr.number, per_page: 100,
+            });
+
+            // File names are chosen by the PR author, so neutralise them.
+            const safe = (s) => s.replace(/[^\w./@+ -]/g, '?').slice(0, 150);
+            const rows = [];
+            for (const f of files) {
+              const names = [f.filename, f.previous_filename].filter(Boolean);
+              const rule = RULES.find((r) => names.some((n) => r.re.test(n)));
+              if (rule) rows.push({ level: rule.level, file: f.filename, why: rule.why });
+              const added = (f.patch || '').split('\n').filter((l) => l.startsWith('+'));
+              if (added.some((l) => HIDDEN.test(l))) {
+                rows.push({ level: 'HIGH', file: f.filename, why: 'Adds hidden Unicode characters that can disguise code.' });
+              }
+              if (!f.patch && f.changes === 0 && f.status !== 'renamed' && f.status !== 'removed') {
+                rows.push({ level: 'MEDIUM', file: f.filename, why: 'Binary or empty file. The diff cannot show what is in it.' });
+              } else if (!f.patch && f.changes > 0) {
+                rows.push({ level: 'MEDIUM', file: f.filename, why: 'Diff too large for GitHub to show here. Open the file to review it.' });
+              }
+            }
+            const rank = { HIGH: 0, MEDIUM: 1 };
+            rows.sort((a, b) => rank[a.level] - rank[b.level]);
+            const level = rows.length ? rows[0].level : 'LOW';
+            const next = {
+              HIGH: 'Read every HIGH file line by line **before** approving workflow runs or merging.',
+              MEDIUM: 'Review the files below, then merge once checks pass.',
+              LOW: 'No sensitive files touched. Do a normal review, then merge once checks pass.',
+            }[level];
+
+            const lines = [MARKER, `## PR risk: ${level}`, '', `**Next step:** ${next}`, ''];
+            if (['FIRST_TIME_CONTRIBUTOR', 'FIRST_TIMER', 'NONE'].includes(pr.author_association)) {
+              lines.push('This author has not had a PR merged here before.', '');
+            }
+            if (rows.length) {
+              lines.push('| Risk | File | Why it matters |', '| --- | --- | --- |');
+              for (const r of rows.slice(0, 50)) lines.push(`| ${r.level} | \`${safe(r.file)}\` | ${r.why} |`);
+              if (rows.length > 50) lines.push('', `...and ${rows.length - 50} more.`);
+              lines.push('');
+            }
+            if (files.length >= 3000) lines.push('**This PR hits GitHub\'s 3,000-file limit, so this list is incomplete.**', '');
+            lines.push(`<sub>${files.length} file(s) checked at ${pr.head.sha.slice(0, 7)}. This looks at which files changed, not whether the code is safe.</sub>`);
+            const body = lines.join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...repo, issue_number: pr.number, per_page: 100,
+            });
+            const mine = comments.find((c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(MARKER));
+            if (mine) {
+              await github.rest.issues.updateComment({ ...repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...repo, issue_number: pr.number, body });
+            }

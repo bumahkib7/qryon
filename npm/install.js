@@ -50,6 +50,8 @@ function downloadFile(url) {
     client.get(url, { headers: { 'User-Agent': 'qryon-npm-installer' } }, (response) => {
       // Handle redirects
       if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
+        // Drain the redirect body, or its open socket stops the installer exiting.
+        response.resume();
         return downloadFile(response.headers.location).then(resolve).catch(reject);
       }
 
