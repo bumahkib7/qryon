@@ -464,11 +464,7 @@ impl AuditQuery {
             return false;
         }
 
-        if !self.tags.is_empty() && !self.tags.iter().any(|t| event.tags.contains(t)) {
-            return false;
-        }
-
-        true
+        self.tags.is_empty() || self.tags.iter().any(|t| event.tags.contains(t))
     }
 }
 
