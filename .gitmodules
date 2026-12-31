@@ -4,3 +4,6 @@
 [submodule "external/pysa-models"]
 	path = external/pysa-models
 	url = https://github.com/facebook/pyre-check.git
+[submodule "external/semgrep-rules"]
+	path = external/semgrep-rules
+	url = https://github.com/semgrep/semgrep-rules.git

@@ -1856,11 +1856,22 @@ fn print_filter_summary(args: &ScanArgs, stats: &FilterStats) {
 fn get_changed_files(repo_path: &PathBuf, base_ref: &str) -> Result<Vec<String>> {
     use std::process::Command;
 
-    // Run git diff to get changed files
-    let output = Command::new("git")
-        .args(["diff", "--name-only", "--diff-filter=ACMR", base_ref])
-        .current_dir(repo_path)
-        .output()?;
+    // Before the first commit there is no HEAD. Compare the working tree
+    // with the index and include staged paths in the cached diff below.
+    let mut diff = Command::new("git");
+    diff.current_dir(repo_path)
+        .args(["diff", "--name-only", "--diff-filter=ACMR"]);
+    if base_ref != "HEAD"
+        || Command::new("git")
+            .args(["rev-parse", "--verify", "--quiet", "HEAD"])
+            .current_dir(repo_path)
+            .output()?
+            .status
+            .success()
+    {
+        diff.arg(base_ref);
+    }
+    let output = diff.output()?;
 
     if !output.status.success() {
         // Try fetching the remote first
@@ -1925,6 +1936,25 @@ fn get_changed_files(repo_path: &PathBuf, base_ref: &str) -> Result<Vec<String>>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changed_files_before_first_commit() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_path_buf();
+        std::fs::write(root.join("first file.py"), "pass\n").unwrap();
+        std::fs::write(root.join("other.py"), "pass\n").unwrap();
+        for args in [["init", "--quiet"], ["add", "first file.py"]] {
+            assert!(
+                std::process::Command::new("git")
+                    .current_dir(&root)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        }
+        assert_eq!(get_changed_files(&root, "HEAD").unwrap(), ["first file.py"]);
+    }
 
     fn create_test_args() -> ScanArgs {
         ScanArgs {
