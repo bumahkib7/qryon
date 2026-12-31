@@ -1,6 +1,6 @@
 {
   "name": "qryon",
-  "version": "0.20.0",
+  "version": "0.20.2",
   "description": "Qryon - Ultra-fast code intelligence and security analyzer for polyglot projects",
   "keywords": [
     "security",
@@ -31,7 +31,8 @@
   },
   "scripts": {
     "postinstall": "node install.js",
-    "test": "node test/wrapper.js && node bin/qryon-wrapper.js --version"
+    "test": "node test/wrapper.js && node test/install.js && node bin/qryon-wrapper.js --version",
+    "prepublishOnly": "node scripts/write-checksums.js --check"
   },
   "engines": {
     "node": ">=14.0.0"
@@ -48,6 +49,7 @@
   "files": [
     "bin/",
     "install.js",
+    "checksums.json",
     "README.md"
   ]
 }

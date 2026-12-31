@@ -317,6 +317,19 @@ jobs:
         run: |
           npm version ${{ steps.version.outputs.version }} --no-git-tag-version --allow-same-version
 
+      # From this run's own builds, not the public release, so a release file
+      # swapped later fails the check in install.js.
+      - name: Download built archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: qryon-*
+          path: archives
+          merge-multiple: true
+
+      - name: Record checksums in the npm package
+        working-directory: npm
+        run: node scripts/write-checksums.js ../archives
+
       - name: Publish to npm
         working-directory: npm
         run: npm publish --access public

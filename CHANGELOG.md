@@ -7,10 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-31
+
+### Security
+
+- The npm installer now checks the downloaded binary against a SHA-256 checksum shipped in the npm package, and installs nothing if it does not match.
+
 ### Fixed
 
+- The npm installer no longer hangs after a successful install.
 - Fixed pre-commit checkout and updated the default and SARIF hooks to use supported scan options. The default hook also works before the first commit.
 - The npm wrapper now exits with status 1 if a signal terminates the scanner. Previously it reported success.
+
+## [0.20.1] - 2026-02-11
+
+### Added
+
+- Text scan output now shows code snippets with line numbers.
+
+### Fixed
+
+- The Docker image build uses the renamed `qryon` binary.
+- The TUI detail panel highlights the actual finding lines.
 
 ## [0.20.0] - 2026-02-10
 
