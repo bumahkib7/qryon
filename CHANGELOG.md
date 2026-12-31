@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed pre-commit checkout and updated the default and SARIF hooks to use supported scan options. The default hook also works before the first commit.
 - The npm wrapper now exits with status 1 if a signal terminates the scanner. Previously it reported success.
 
 ## [0.20.0] - 2026-02-10
