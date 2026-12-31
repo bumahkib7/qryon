@@ -1731,7 +1731,7 @@ fn detect_cross_file_taints(
     }
 
     // Sort by severity (most severe first) and limit results
-    taints.sort_by(|a, b| b.severity.cmp(&a.severity));
+    taints.sort_by_key(|t| std::cmp::Reverse(t.severity));
     taints.truncate(1000); // Limit to avoid overwhelming output
 
     if filtered_fps > 0 {

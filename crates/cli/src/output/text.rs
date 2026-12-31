@@ -126,7 +126,7 @@ fn get_engine_counts(results: &[FileAnalysis]) -> Vec<(String, usize)> {
     }
 
     let mut sorted: Vec<_> = counts.into_iter().collect();
-    sorted.sort_by(|a, b| b.1.cmp(&a.1));
+    sorted.sort_by_key(|s| std::cmp::Reverse(s.1));
     sorted
 }
 
@@ -141,7 +141,7 @@ fn get_top_issues(results: &[FileAnalysis], limit: usize) -> Vec<(String, usize)
     }
 
     let mut sorted: Vec<_> = rule_counts.into_iter().collect();
-    sorted.sort_by(|a, b| b.1.cmp(&a.1));
+    sorted.sort_by_key(|s| std::cmp::Reverse(s.1));
     sorted.truncate(limit);
     sorted
 }
@@ -231,7 +231,7 @@ fn print_grouped_by_rule(
     }
 
     let mut rules: Vec<_> = by_rule.into_iter().collect();
-    rules.sort_by(|a, b| b.1.len().cmp(&a.1.len())); // Sort by count descending
+    rules.sort_by_key(|r| std::cmp::Reverse(r.1.len())); // Sort by count descending
 
     let mut displayed = 0;
 

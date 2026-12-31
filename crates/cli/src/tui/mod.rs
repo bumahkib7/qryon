@@ -2628,9 +2628,16 @@ impl TuiApp {
             + self.stats.info_count;
         if total > 0 {
             let available_width = area.width.saturating_sub(4) as usize; // border + padding
-            let crit_w = (self.stats.critical_count * available_width / total).max(if self.stats.critical_count > 0 { 1 } else { 0 });
-            let err_w = (self.stats.error_count * available_width / total).max(if self.stats.error_count > 0 { 1 } else { 0 });
-            let warn_w = (self.stats.warning_count * available_width / total).max(if self.stats.warning_count > 0 { 1 } else { 0 });
+            // Share of the bar, but at least one cell for any non-zero count
+            let bar_width = |count: usize| {
+                (count * available_width)
+                    .checked_div(total)
+                    .unwrap_or(0)
+                    .max(usize::from(count > 0))
+            };
+            let crit_w = bar_width(self.stats.critical_count);
+            let err_w = bar_width(self.stats.error_count);
+            let warn_w = bar_width(self.stats.warning_count);
             let info_w = available_width.saturating_sub(crit_w + err_w + warn_w);
             let mut bar_spans = vec![Span::raw(" ")];
             if crit_w > 0 {

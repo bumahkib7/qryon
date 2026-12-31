@@ -639,10 +639,10 @@ impl FindingFilter {
         stats.severity_breakdown.sort_by_key(|(s, _)| *s);
 
         stats.excluded_rules_breakdown = excluded_rules.into_iter().collect();
-        stats.excluded_rules_breakdown.sort_by(|a, b| b.1.cmp(&a.1));
+        stats.excluded_rules_breakdown.sort_by_key(|e| std::cmp::Reverse(e.1));
 
         stats.excluded_files_breakdown = excluded_files.into_iter().collect();
-        stats.excluded_files_breakdown.sort_by(|a, b| b.1.cmp(&a.1));
+        stats.excluded_files_breakdown.sort_by_key(|e| std::cmp::Reverse(e.1));
 
         (result, stats)
     }

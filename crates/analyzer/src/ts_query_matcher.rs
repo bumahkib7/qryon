@@ -95,7 +95,7 @@ pub fn run_ts_queries(
                 }
             }
 
-            if match_start_byte >= usize::MAX {
+            if match_start_byte == usize::MAX {
                 continue;
             }
 

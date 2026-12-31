@@ -195,7 +195,7 @@ pub fn run(args: BenchArgs) -> Result<()> {
                 *lang_counts.entry(f.language).or_default() += 1;
             }
             let mut counts: Vec<_> = lang_counts.into_iter().collect();
-            counts.sort_by(|a, b| b.1.cmp(&a.1));
+            counts.sort_by_key(|c| std::cmp::Reverse(c.1));
             for (lang, count) in counts {
                 println!("  {:12} {}", format!("{:?}", lang).cyan(), count);
             }
