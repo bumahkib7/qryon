@@ -123,7 +123,7 @@ fn output_text(
         table.set_header(vec!["Language", "Files", "Lines", "%"]);
 
         let mut sorted: Vec<_> = lang_stats.iter().collect();
-        sorted.sort_by(|a, b| b.1.lines.cmp(&a.1.lines));
+        sorted.sort_by_key(|s| std::cmp::Reverse(s.1.lines));
 
         for (lang, stats) in sorted {
             let pct = if total_lines > 0 {

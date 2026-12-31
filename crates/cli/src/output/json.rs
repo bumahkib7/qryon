@@ -102,11 +102,11 @@ fn serialize_finding(finding: &rma_common::Finding) -> Result<serde_json::Value>
     }
 
     // Drop internal fields not useful in JSON output
-    val.as_object_mut().map(|o| {
+    if let Some(o) = val.as_object_mut() {
         o.remove("id"); // Internal ID (rule_id-line-col), not useful externally
         o.remove("language"); // Already on the parent file entry
         o.remove("fix"); // Structured fix is for SARIF/autofix, not human JSON
-    });
+    }
 
     Ok(val)
 }

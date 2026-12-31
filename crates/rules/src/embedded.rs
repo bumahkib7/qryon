@@ -229,10 +229,12 @@ pub fn load_embedded_ruleset() -> Result<CompiledRuleSet> {
         COMPILED_RULES.len()
     );
 
-    let ruleset: CompiledRuleSet = bincode::deserialize(COMPILED_RULES)
-        .map_err(|e| RuleError::ParseError(format!(
-            "Rules blob is out of date ({}). Please rebuild with `cargo build` to regenerate.", e
-        )))?;
+    let ruleset: CompiledRuleSet = bincode::deserialize(COMPILED_RULES).map_err(|e| {
+        RuleError::ParseError(format!(
+            "Rules blob is out of date ({}). Please rebuild with `cargo build` to regenerate.",
+            e
+        ))
+    })?;
 
     let strategy_counts = ruleset.strategy_counts();
     info!(
@@ -334,7 +336,16 @@ fn compiled_to_rule(compiled: &CompiledRule) -> Rule {
     type TaintPatterns = Option<Vec<PatternClause>>;
 
     // Extract pattern based on strategy
-    let (pattern, patterns_out, pattern_either_out, pattern_regex_out, is_taint, sources, sinks, sanitizers): (
+    let (
+        pattern,
+        patterns_out,
+        pattern_either_out,
+        pattern_regex_out,
+        is_taint,
+        sources,
+        sinks,
+        sanitizers,
+    ): (
         Option<String>,
         Option<Vec<PatternClause>>,
         Option<Vec<PatternClause>>,
@@ -344,19 +355,51 @@ fn compiled_to_rule(compiled: &CompiledRule) -> Rule {
         TaintPatterns,
         TaintPatterns,
     ) = match &compiled.strategy {
-        MatchStrategy::TreeSitterQuery { original_pattern, .. } => {
+        MatchStrategy::TreeSitterQuery {
+            original_pattern, ..
+        } => {
             // Use original Semgrep pattern for regex fallback, NOT the S-expression
-            (original_pattern.clone(), None, None, None, false, None, None, None)
+            (
+                original_pattern.clone(),
+                None,
+                None,
+                None,
+                false,
+                None,
+                None,
+                None,
+            )
         }
-        MatchStrategy::LiteralSearch { literals, .. } => {
-            (literals.first().cloned(), None, None, None, false, None, None, None)
-        }
-        MatchStrategy::Regex { pattern } => {
-            (None, None, None, Some(pattern.clone()), false, None, None, None)
-        }
-        MatchStrategy::AstWalker { pattern, .. } => {
-            (Some(pattern.clone()), None, None, None, false, None, None, None)
-        }
+        MatchStrategy::LiteralSearch { literals, .. } => (
+            literals.first().cloned(),
+            None,
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+        ),
+        MatchStrategy::Regex { pattern } => (
+            None,
+            None,
+            None,
+            Some(pattern.clone()),
+            false,
+            None,
+            None,
+            None,
+        ),
+        MatchStrategy::AstWalker { pattern, .. } => (
+            Some(pattern.clone()),
+            None,
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+        ),
         MatchStrategy::CompoundMatch {
             ref patterns,
             ref patterns_either,
@@ -466,7 +509,16 @@ fn compiled_to_rule(compiled: &CompiledRule) -> Rule {
                 .iter()
                 .map(|p| PatternClause::Simple(p.clone()))
                 .collect();
-            (None, None, None, None, true, Some(src), Some(snk), Some(san))
+            (
+                None,
+                None,
+                None,
+                None,
+                true,
+                Some(src),
+                Some(snk),
+                Some(san),
+            )
         }
         MatchStrategy::Skipped { .. } => (None, None, None, None, false, None, None, None),
     };
@@ -514,14 +566,15 @@ fn compiled_to_rule(compiled: &CompiledRule) -> Rule {
                     _ => None,
                 }
             }),
-            impact: compiled.impact.as_ref().and_then(|i| {
-                match i.to_uppercase().as_str() {
+            impact: compiled
+                .impact
+                .as_ref()
+                .and_then(|i| match i.to_uppercase().as_str() {
                     "HIGH" => Some(ImpactLevel::High),
                     "MEDIUM" => Some(ImpactLevel::Medium),
                     "LOW" => Some(ImpactLevel::Low),
                     _ => None,
-                }
-            }),
+                }),
             likelihood: compiled.likelihood.as_ref().and_then(|l| {
                 match l.to_uppercase().as_str() {
                     "HIGH" => Some(LikelihoodLevel::High),
@@ -653,9 +706,7 @@ mod tests {
         use std::path::Path;
 
         let rules = load_embedded_rules().unwrap();
-        let sqli_rule = rules
-            .iter()
-            .find(|r| r.id.contains("pg-orm-sqli"));
+        let sqli_rule = rules.iter().find(|r| r.id.contains("pg-orm-sqli"));
 
         if let Some(rule) = sqli_rule {
             let compiled = CompiledRule::compile(rule.clone()).unwrap();
@@ -700,8 +751,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
             }
             if rule.id == "use-tls" {
                 found_tls = true;
-                eprintln!("use-tls: subcategory={:?}, technology={:?}, impact={:?}, likelihood={:?}",
-                    rule.subcategory, rule.technology, rule.impact, rule.likelihood);
+                eprintln!(
+                    "use-tls: subcategory={:?}, technology={:?}, impact={:?}, likelihood={:?}",
+                    rule.subcategory, rule.technology, rule.impact, rule.likelihood
+                );
                 assert_eq!(rule.subcategory, Some(vec!["audit".to_string()]));
                 assert_eq!(rule.technology, Some(vec!["go".to_string()]));
                 assert_eq!(rule.impact.as_deref(), Some("MEDIUM"));
@@ -709,10 +762,17 @@ func handler(w http.ResponseWriter, r *http.Request) {
             }
         }
 
-        eprintln!("Go rules: {} total, {} with subcategory, {} without",
-            go_rules.len(), with_subcat, without_subcat);
+        eprintln!(
+            "Go rules: {} total, {} with subcategory, {} without",
+            go_rules.len(),
+            with_subcat,
+            without_subcat
+        );
 
         assert!(found_tls, "use-tls rule should exist in Go rules");
-        assert!(with_subcat > 0, "Some Go rules should have subcategory metadata");
+        assert!(
+            with_subcat > 0,
+            "Some Go rules should have subcategory metadata"
+        );
     }
 }

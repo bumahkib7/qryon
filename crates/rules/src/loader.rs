@@ -204,11 +204,7 @@ impl RuleLoaderConfig {
                 }
 
                 // Taint filter
-                if !self.include_taint && rule.is_taint_mode() {
-                    return false;
-                }
-
-                true
+                self.include_taint || !rule.is_taint_mode()
             })
             .collect();
 
