@@ -31,7 +31,8 @@
   },
   "scripts": {
     "postinstall": "node install.js",
-    "test": "node test/wrapper.js && node bin/qryon-wrapper.js --version"
+    "test": "node test/wrapper.js && node test/install.js && node bin/qryon-wrapper.js --version",
+    "prepublishOnly": "node scripts/write-checksums.js --check"
   },
   "engines": {
     "node": ">=14.0.0"
@@ -48,6 +49,7 @@
   "files": [
     "bin/",
     "install.js",
+    "checksums.json",
     "README.md"
   ]
 }

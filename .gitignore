@@ -41,3 +41,6 @@ crates/rules/rules/generic/secrets/**/*.generic
 
 # External repos
 external/
+
+# Written at release time by npm/scripts/write-checksums.js
+npm/checksums.json

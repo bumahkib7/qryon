@@ -6,15 +6,17 @@
  */
 
 const https = require('https');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const os = require('os');
+const crypto = require('crypto');
 
 const REPO = 'bumahkib7/qryon';
 const BINARY_NAME = process.platform === 'win32' ? 'qryon.exe' : 'qryon';
 const BIN_DIR = path.join(__dirname, 'bin');
+const CHECKSUMS_FILE = path.join(__dirname, 'checksums.json');
+const MAX_REDIRECTS = 5;
 
 function getPlatform() {
   const platform = os.platform();
@@ -43,16 +45,56 @@ function getVersion() {
   return packageJson.version;
 }
 
-function downloadFile(url) {
-  return new Promise((resolve, reject) => {
-    const client = url.startsWith('https') ? https : http;
+// The expected checksums ship inside this npm package. They are never fetched
+// from the release, because whoever can replace a release file could replace a
+// checksum stored beside it too.
+function loadExpectedChecksum(fileName, version, checksumsFile = CHECKSUMS_FILE) {
+  let checksums;
+  try {
+    checksums = JSON.parse(fs.readFileSync(checksumsFile, 'utf8'));
+  } catch (error) {
+    throw new Error(`Cannot verify the download, checksums.json is missing or unreadable: ${error.message}`);
+  }
+  if (checksums.version !== version) {
+    throw new Error(`Cannot verify the download, checksums.json is for v${checksums.version}, not v${version}`);
+  }
+  const expected = checksums.sha256 && checksums.sha256[fileName];
+  if (typeof expected !== 'string' || !/^[0-9a-f]{64}$/.test(expected)) {
+    throw new Error(`Cannot verify the download, checksums.json has no valid entry for ${fileName}`);
+  }
+  return expected;
+}
 
-    client.get(url, { headers: { 'User-Agent': 'qryon-npm-installer' } }, (response) => {
+function verifyChecksum(buffer, expected, fileName) {
+  const actual = crypto.createHash('sha256').update(buffer).digest('hex');
+  if (actual !== expected) {
+    const error = new Error(`${fileName} does not match its expected checksum`);
+    error.code = 'CHECKSUM_MISMATCH';
+    error.expected = expected;
+    error.actual = actual;
+    throw error;
+  }
+}
+
+function downloadFile(url, redirectsLeft = MAX_REDIRECTS) {
+  return new Promise((resolve, reject) => {
+    if (!url.startsWith('https://')) {
+      reject(new Error(`Refusing to download over an insecure connection: ${url}`));
+      return;
+    }
+
+    https.get(url, { headers: { 'User-Agent': 'qryon-npm-installer' } }, (response) => {
       // Handle redirects
       if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
         // Drain the redirect body, or its open socket stops the installer exiting.
         response.resume();
-        return downloadFile(response.headers.location).then(resolve).catch(reject);
+        if (redirectsLeft === 0) {
+          reject(new Error('Too many redirects'));
+          return;
+        }
+        const next = new URL(response.headers.location, url).href;
+        downloadFile(next, redirectsLeft - 1).then(resolve, reject);
+        return;
       }
 
       if (response.statusCode !== 200) {
@@ -68,23 +110,29 @@ function downloadFile(url) {
   });
 }
 
-function extractTarGz(buffer, destDir) {
-  // Safe extraction using execFileSync with explicit arguments (no shell interpolation)
-  const tmpFile = path.join(os.tmpdir(), `qryon-${Date.now()}.tar.gz`);
-  fs.writeFileSync(tmpFile, buffer);
-
+// Use a private directory, so another local user cannot swap the archive between
+// the checksum check and the extraction.
+function withTempFile(name, buffer, callback) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qryon-'));
+  const tmpFile = path.join(tmpDir, name);
   try {
-    execFileSync('tar', ['-xzf', tmpFile, '-C', destDir], { stdio: 'pipe' });
+    fs.writeFileSync(tmpFile, buffer);
+    callback(tmpFile);
   } finally {
-    fs.unlinkSync(tmpFile);
+    if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    fs.rmdirSync(tmpDir);
   }
 }
 
-function extractZip(buffer, destDir) {
-  const tmpFile = path.join(os.tmpdir(), `qryon-${Date.now()}.zip`);
-  fs.writeFileSync(tmpFile, buffer);
+function extractTarGz(buffer, destDir) {
+  // Safe extraction using execFileSync with explicit arguments (no shell interpolation)
+  withTempFile('qryon.tar.gz', buffer, (tmpFile) => {
+    execFileSync('tar', ['-xzf', tmpFile, '-C', destDir], { stdio: 'pipe' });
+  });
+}
 
-  try {
+function extractZip(buffer, destDir) {
+  withTempFile('qryon.zip', buffer, (tmpFile) => {
     if (process.platform === 'win32') {
       execFileSync('powershell', [
         '-command',
@@ -93,9 +141,7 @@ function extractZip(buffer, destDir) {
     } else {
       execFileSync('unzip', ['-o', tmpFile, '-d', destDir], { stdio: 'pipe' });
     }
-  } finally {
-    fs.unlinkSync(tmpFile);
-  }
+  });
 }
 
 async function install() {
@@ -107,7 +153,8 @@ async function install() {
   console.log(`  Platform: ${target}`);
   console.log(`  Version: v${version}`);
 
-  const downloadUrl = `https://github.com/${REPO}/releases/download/v${version}/qryon-${target}.${ext}`;
+  const fileName = `qryon-${target}.${ext}`;
+  const downloadUrl = `https://github.com/${REPO}/releases/download/v${version}/${fileName}`;
   console.log(`  Downloading from: ${downloadUrl}`);
 
   // Ensure bin directory exists
@@ -116,8 +163,13 @@ async function install() {
   }
 
   try {
+    const expected = loadExpectedChecksum(fileName, version);
     const buffer = await downloadFile(downloadUrl);
     console.log(`  Downloaded ${(buffer.length / 1024 / 1024).toFixed(2)} MB`);
+
+    // Must stay before extraction: nothing unverified may reach disk or run.
+    verifyChecksum(buffer, expected, fileName);
+    console.log('  Checksum verified');
 
     if (ext === 'zip') {
       extractZip(buffer, BIN_DIR);
@@ -140,7 +192,15 @@ async function install() {
       throw new Error(`Binary not found at ${binaryPath}`);
     }
   } catch (error) {
-    console.error(`\nFailed to download pre-built binary: ${error.message}`);
+    if (error.code === 'CHECKSUM_MISMATCH') {
+      console.error(`\nSECURITY: ${error.message}. Nothing was installed.`);
+      console.error(`  Expected: ${error.expected}`);
+      console.error(`  Got:      ${error.actual}`);
+      console.error('\nThe download may be corrupted or tampered with. Try again. If it keeps');
+      console.error(`happening, do not install Qryon another way. Report it: https://github.com/${REPO}/security`);
+      process.exit(1);
+    }
+    console.error(`\nFailed to install pre-built binary: ${error.message}`);
     console.error('\nAlternative installation methods:');
     console.error('  1. cargo install rma-cli');
     console.error('  2. curl -fsSL https://raw.githubusercontent.com/bumahkib7/qryon/master/install.sh | bash');
@@ -149,4 +209,8 @@ async function install() {
   }
 }
 
-install();
+if (require.main === module) {
+  install();
+}
+
+module.exports = { downloadFile, loadExpectedChecksum, verifyChecksum };

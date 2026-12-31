@@ -39,6 +39,11 @@ jobs:
         run: |
           node --check install.js
           node --check bin/qryon-wrapper.js
+          node --check scripts/write-checksums.js
+      - name: Run offline tests
+        run: |
+          node test/wrapper.js
+          node test/install.js
       - name: Install the released binary and run npm test
         run: |
           version=$(node -p "require('./package.json').version")
@@ -47,6 +52,11 @@ jobs:
             echo "::notice::v${version} is not released yet, so the install test was skipped."
             exit 0
           fi
+          mkdir ../archives
+          for file in $(node scripts/write-checksums.js --list); do
+            curl -fsSL "https://github.com/bumahkib7/qryon/releases/download/v${version}/${file}" -o "../archives/${file}"
+          done
+          node scripts/write-checksums.js ../archives
           node install.js
           npm test
 

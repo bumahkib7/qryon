@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The npm installer now checks the downloaded binary against a SHA-256 checksum shipped in the npm package, and installs nothing if it does not match.
+
 ### Fixed
+
+- The npm installer no longer hangs after a successful install.
 
 - The npm wrapper now exits with status 1 if a signal terminates the scanner. Previously it reported success.
 
