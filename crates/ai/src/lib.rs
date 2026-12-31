@@ -353,10 +353,9 @@ impl TriageResult {
             return Self {
                 verdict: "false_positive".to_string(),
                 confidence: response.confidence,
-                explanation: response
-                    .summary
-                    .clone()
-                    .unwrap_or_else(|| "AI determined this is likely a false positive.".to_string()),
+                explanation: response.summary.clone().unwrap_or_else(|| {
+                    "AI determined this is likely a false positive.".to_string()
+                }),
                 fix_suggestion: None,
                 severity_adjustment: None,
             };

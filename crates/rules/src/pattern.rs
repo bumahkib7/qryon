@@ -311,8 +311,7 @@ impl PatternMatcher {
     /// Use this for per-line matching after context_matches() has been validated.
     pub fn matches_core(&self, code: &str) -> bool {
         // If we have pattern-either, at least one must match
-        if !self.patterns_either.is_empty()
-            && !self.patterns_either.iter().any(|p| p.matches(code))
+        if !self.patterns_either.is_empty() && !self.patterns_either.iter().any(|p| p.matches(code))
         {
             return false;
         }
@@ -439,8 +438,12 @@ mod tests {
         // File must contain at least one of the OR'd contexts
         let mut matcher = PatternMatcher::new();
         matcher.add_pattern("$SESSION(...)").unwrap();
-        matcher.add_pattern_inside_any("require('express-session')").unwrap();
-        matcher.add_pattern_inside_any("require('cookie-session')").unwrap();
+        matcher
+            .add_pattern_inside_any("require('express-session')")
+            .unwrap();
+        matcher
+            .add_pattern_inside_any("require('cookie-session')")
+            .unwrap();
 
         // File with express-session: context matches
         let file_a = "const session = require('express-session')\napp.use(session(opts))";

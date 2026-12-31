@@ -27,8 +27,8 @@ mod loader;
 mod matcher;
 mod pattern;
 mod registry;
-pub mod ts_matcher;
 mod translator;
+pub mod ts_matcher;
 
 pub use embedded::{
     embedded_rule_count, embedded_stats, get_literal_triggers, get_match_strategy,

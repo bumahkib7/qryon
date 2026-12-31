@@ -428,7 +428,10 @@ impl FindingFilter {
                 if finding.source == FindingSource::Builtin {
                     return false;
                 }
-            } else if !finding_subcats.iter().any(|s| self.subcategories.contains(s)) {
+            } else if !finding_subcats
+                .iter()
+                .any(|s| self.subcategories.contains(s))
+            {
                 return false;
             }
         }
@@ -533,7 +536,10 @@ impl FindingFilter {
                 if finding.source == FindingSource::Builtin {
                     return (false, Some(FilterReason::Subcategory));
                 }
-            } else if !finding_subcats.iter().any(|s| self.subcategories.contains(s)) {
+            } else if !finding_subcats
+                .iter()
+                .any(|s| self.subcategories.contains(s))
+            {
                 return (false, Some(FilterReason::Subcategory));
             }
         }
@@ -639,10 +645,14 @@ impl FindingFilter {
         stats.severity_breakdown.sort_by_key(|(s, _)| *s);
 
         stats.excluded_rules_breakdown = excluded_rules.into_iter().collect();
-        stats.excluded_rules_breakdown.sort_by_key(|e| std::cmp::Reverse(e.1));
+        stats
+            .excluded_rules_breakdown
+            .sort_by_key(|e| std::cmp::Reverse(e.1));
 
         stats.excluded_files_breakdown = excluded_files.into_iter().collect();
-        stats.excluded_files_breakdown.sort_by_key(|e| std::cmp::Reverse(e.1));
+        stats
+            .excluded_files_breakdown
+            .sort_by_key(|e| std::cmp::Reverse(e.1));
 
         (result, stats)
     }

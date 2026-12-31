@@ -8,11 +8,11 @@ use crate::ui::{progress, theme::Theme};
 use crate::{GroupBy, OutputFormat, ScanMode};
 use anyhow::Result;
 use colored::Colorize;
+use rma_ai::{AiConfig, AiEngine, AiProvider, extract_code_context};
 use rma_analyzer::{
     AnalyzerEngine, diff,
     project::{ProjectAnalysisResult, ProjectAnalyzer},
 };
-use rma_ai::{AiConfig, AiEngine, AiProvider, extract_code_context};
 use rma_common::{
     Baseline, BaselineMode, FindingCategory, Language, Profile, ProviderType, ProvidersConfig,
     RmaConfig, RmaTomlConfig, Severity, SuppressionEngine, parse_inline_suppressions,
@@ -385,7 +385,12 @@ pub fn run(args: ScanArgs) -> Result<()> {
     // Phase 3: AI Analysis (optional)
     if args.ai_analysis {
         let ai_start = Instant::now();
-        run_ai_phase(&args, &parsed_files, &mut results, toml_config.as_ref().map(|(_, c)| c))?;
+        run_ai_phase(
+            &args,
+            &parsed_files,
+            &mut results,
+            toml_config.as_ref().map(|(_, c)| c),
+        )?;
         timings.push(("AI Analysis", ai_start.elapsed()));
     }
 
@@ -707,7 +712,9 @@ fn print_scan_header(
     }
 
     // Show providers if not just default
-    if args.providers.len() > 1 || (args.providers.len() == 1 && args.providers[0] != "rma" && args.providers[0] != "qryon") {
+    if args.providers.len() > 1
+        || (args.providers.len() == 1 && args.providers[0] != "rma" && args.providers[0] != "qryon")
+    {
         println!(
             "  {} {}",
             "Providers:".dimmed(),

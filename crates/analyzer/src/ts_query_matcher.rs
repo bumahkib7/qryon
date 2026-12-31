@@ -6,14 +6,12 @@
 //! were successfully executed via tree-sitter, so the caller can skip regex fallback
 //! for those rules.
 
-use rma_common::{
-    Confidence, Finding, FindingCategory, FindingSource, Severity, SourceLocation,
-};
+use rma_common::{Confidence, Finding, FindingCategory, FindingSource, Severity, SourceLocation};
 use rma_parser::ParsedFile;
 use rma_rules::embedded::{CompiledRuleSet, MatchStrategy};
 use std::collections::HashSet;
-use tree_sitter::{Query, QueryCursor, StreamingIterator};
 use tracing::debug;
+use tree_sitter::{Query, QueryCursor, StreamingIterator};
 
 /// Run tree-sitter queries from the embedded ruleset against a parsed file.
 ///
@@ -100,10 +98,7 @@ pub fn run_ts_queries(
             }
 
             // Compute line/column from byte offsets
-            let start_line = parsed.content[..match_start_byte]
-                .matches('\n')
-                .count()
-                + 1;
+            let start_line = parsed.content[..match_start_byte].matches('\n').count() + 1;
             let start_col = match_start_byte
                 - parsed.content[..match_start_byte]
                     .rfind('\n')
@@ -166,13 +161,12 @@ pub fn run_ts_queries(
 
             // Default subcategory for builtin findings missing it
             if finding.subcategory.is_none() {
-                finding.subcategory = Some(vec![
-                    if finding.category == FindingCategory::Security {
+                finding.subcategory =
+                    Some(vec![if finding.category == FindingCategory::Security {
                         "vuln".to_string()
                     } else {
                         "other".to_string()
-                    }
-                ]);
+                    }]);
             }
 
             finding.compute_fingerprint();
@@ -214,8 +208,7 @@ fn infer_category(cat: &str) -> FindingCategory {
         FindingCategory::Security
     } else if lower.contains("performance") {
         FindingCategory::Performance
-    } else if lower.contains("correctness") || lower.contains("bug") || lower.contains("quality")
-    {
+    } else if lower.contains("correctness") || lower.contains("bug") || lower.contains("quality") {
         FindingCategory::Quality
     } else if lower.contains("style") || lower.contains("best-practice") {
         FindingCategory::Style

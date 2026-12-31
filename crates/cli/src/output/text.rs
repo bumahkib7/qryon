@@ -473,18 +473,25 @@ fn print_snippet(finding: &Finding) {
     if let Some(ref snippet) = finding.snippet {
         let lines: Vec<&str> = snippet.lines().collect();
         let total = lines.len();
-        let finding_span = finding.location.end_line.saturating_sub(finding.location.start_line) + 1;
+        let finding_span = finding
+            .location
+            .end_line
+            .saturating_sub(finding.location.start_line)
+            + 1;
         // Estimate which line number the snippet starts at
         let first_line_num = if total > finding_span {
-            finding.location.start_line.saturating_sub((total - finding_span) / 2)
+            finding
+                .location
+                .start_line
+                .saturating_sub((total - finding_span) / 2)
         } else {
             finding.location.start_line
         };
 
         for (i, line) in lines.iter().enumerate().take(7) {
             let line_num = first_line_num + i;
-            let is_target = line_num >= finding.location.start_line
-                && line_num <= finding.location.end_line;
+            let is_target =
+                line_num >= finding.location.start_line && line_num <= finding.location.end_line;
             if is_target {
                 println!(
                     "    {} {} {}",

@@ -499,7 +499,10 @@ impl TuiApp {
                 if self.filter_severity.is_some_and(|sev| f.severity != sev) {
                     return false;
                 }
-                if self.filter_flow_kind.is_some_and(|kind| f.flow_kind != kind) {
+                if self
+                    .filter_flow_kind
+                    .is_some_and(|kind| f.flow_kind != kind)
+                {
                     return false;
                 }
                 if let Some(ref src) = self.filter_source_type {
@@ -686,8 +689,7 @@ impl TuiApp {
                         .collect::<BTreeSet<_>>()
                         .into_iter()
                         .collect();
-                    self.filter_source_type =
-                        cycle_filter(&self.filter_source_type, &source_types);
+                    self.filter_source_type = cycle_filter(&self.filter_source_type, &source_types);
                     self.apply_flow_filters();
                 }
             }
@@ -979,7 +981,13 @@ impl TuiApp {
             .call_edges
             .iter()
             .filter(|e| e.callee_func == func_name && e.callee_file == func_file)
-            .map(|e| (e.caller_func.clone(), e.caller_file.clone(), e.call_site_line))
+            .map(|e| {
+                (
+                    e.caller_func.clone(),
+                    e.caller_file.clone(),
+                    e.call_site_line,
+                )
+            })
             .collect();
         self.explore_callees = self
             .call_edges
@@ -988,11 +996,12 @@ impl TuiApp {
             .map(|e| (e.callee_func.clone(), e.callee_file.clone(), e.callee_line))
             .collect();
         self.explore_selected = 0;
-        self.explore_list_state.select(if self.explore_current_list_len() > 0 {
-            Some(0)
-        } else {
-            None
-        });
+        self.explore_list_state
+            .select(if self.explore_current_list_len() > 0 {
+                Some(0)
+            } else {
+                None
+            });
     }
 
     fn explore_drill_into_selected(&mut self) {
@@ -1385,8 +1394,7 @@ impl TuiApp {
                     Span::raw(" "),
                     Span::styled(
                         subcat_chip.map(|(t, _)| t).unwrap_or("   "),
-                        Style::default()
-                            .fg(subcat_chip.map(|(_, c)| c).unwrap_or(Color::DarkGray)),
+                        Style::default().fg(subcat_chip.map(|(_, c)| c).unwrap_or(Color::DarkGray)),
                     ),
                 ]);
 
@@ -1662,10 +1670,17 @@ impl TuiApp {
             )));
             let snippet_lines: Vec<&str> = snippet.lines().collect();
             let total_lines = snippet_lines.len();
-            let finding_span = finding.location.end_line.saturating_sub(finding.location.start_line) + 1;
+            let finding_span = finding
+                .location
+                .end_line
+                .saturating_sub(finding.location.start_line)
+                + 1;
             // Estimate which line number the snippet starts at
             let first_line_num = if total_lines > finding_span {
-                finding.location.start_line.saturating_sub((total_lines - finding_span) / 2)
+                finding
+                    .location
+                    .start_line
+                    .saturating_sub((total_lines - finding_span) / 2)
             } else {
                 finding.location.start_line
             };
@@ -1785,14 +1800,8 @@ impl TuiApp {
             Some(FlowKind::Return) => "Ret",
         };
 
-        let src_text = self
-            .filter_source_type
-            .as_deref()
-            .unwrap_or("All");
-        let sink_text = self
-            .filter_sink_type
-            .as_deref()
-            .unwrap_or("All");
+        let src_text = self.filter_source_type.as_deref().unwrap_or("All");
+        let sink_text = self.filter_sink_type.as_deref().unwrap_or("All");
 
         let search_display = if self.input_mode == InputMode::Search {
             format!("{}|", self.search_query)
@@ -1915,10 +1924,7 @@ impl TuiApp {
                             .add_modifier(Modifier::BOLD),
                     ),
                     Span::raw(" "),
-                    Span::styled(
-                        format!("[{}]", src_chip),
-                        Style::default().fg(Color::Red),
-                    ),
+                    Span::styled(format!("[{}]", src_chip), Style::default().fg(Color::Red)),
                     Span::raw(" "),
                     Span::styled(
                         truncate_str(&flow.source_function, 14),
@@ -1980,7 +1986,11 @@ impl TuiApp {
         if self.filtered_flows.is_empty() {
             let empty = Paragraph::new("No flow selected")
                 .style(Style::default().fg(Color::DarkGray))
-                .block(Block::default().borders(Borders::ALL).title(" Flow Detail "));
+                .block(
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .title(" Flow Detail "),
+                );
             frame.render_widget(empty, area);
             return;
         }
@@ -2587,10 +2597,7 @@ impl TuiApp {
 
         // Event bindings (when toggled with 'b')
         if self.show_event_bindings && !self.event_bindings.is_empty() {
-            let mut event_spans = vec![Span::styled(
-                "Events: ",
-                Style::default().fg(Color::Cyan),
-            )];
+            let mut event_spans = vec![Span::styled("Events: ", Style::default().fg(Color::Cyan))];
             for (i, eb) in self.event_bindings.iter().take(6).enumerate() {
                 if i > 0 {
                     event_spans.push(Span::raw(" | "));
@@ -2857,9 +2864,7 @@ impl TuiApp {
             lines.push(Line::from(""));
             lines.push(Line::from(Span::styled(
                 "═══ SOURCE→SINK PATH ═══",
-                Style::default()
-                    .fg(Color::Red)
-                    .add_modifier(Modifier::BOLD),
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
             )));
             let path_len = edge.source_sink_path.len();
             for (i, step) in edge.source_sink_path.iter().enumerate() {
@@ -3001,10 +3006,7 @@ impl TuiApp {
         if !has_sanitizers.is_empty() {
             info_lines.push(Line::from(vec![
                 Span::styled("Sanitizers: ", Style::default().fg(Color::Green)),
-                Span::styled(
-                    has_sanitizers.join(", "),
-                    Style::default().fg(Color::Green),
-                ),
+                Span::styled(has_sanitizers.join(", "), Style::default().fg(Color::Green)),
             ]));
         }
         info_lines.push(Line::from(""));
@@ -3016,11 +3018,7 @@ impl TuiApp {
         };
 
         info_lines.push(Line::from(Span::styled(
-            format!(
-                "--- {} ({}) --- [l: toggle]",
-                view_title,
-                list_data.len()
-            ),
+            format!("--- {} ({}) --- [l: toggle]", view_title, list_data.len()),
             Style::default().fg(Color::Yellow),
         )));
 
@@ -3365,19 +3363,18 @@ pub fn run_from_analysis_with_project(
                 let sink_type_str = taint.sink_type.to_string();
 
                 // Derive flow kind from source_type string for more accuracy
-                let flow_kind = if source_type_str.contains("Event")
-                    || taint.description.contains("Event")
-                {
-                    FlowKind::EventEmission
-                } else if taint.description.contains("return") {
-                    FlowKind::Return
-                } else if taint.description.contains("state")
-                    || taint.description.contains("shared")
-                {
-                    FlowKind::SharedState
-                } else {
-                    FlowKind::DirectCall
-                };
+                let flow_kind =
+                    if source_type_str.contains("Event") || taint.description.contains("Event") {
+                        FlowKind::EventEmission
+                    } else if taint.description.contains("return") {
+                        FlowKind::Return
+                    } else if taint.description.contains("state")
+                        || taint.description.contains("shared")
+                    {
+                        FlowKind::SharedState
+                    } else {
+                        FlowKind::DirectCall
+                    };
 
                 // Build flow_path from taint.path
                 let flow_path: Vec<String> = {
