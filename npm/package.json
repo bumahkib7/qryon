@@ -1,6 +1,6 @@
 {
   "name": "qryon",
-  "version": "0.20.0",
+  "version": "0.20.2",
   "description": "Qryon - Ultra-fast code intelligence and security analyzer for polyglot projects",
   "keywords": [
     "security",
