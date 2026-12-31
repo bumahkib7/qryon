@@ -5,7 +5,7 @@
 #
 #   repos:
 #     - repo: https://github.com/bumahkib7/qryon
-#       rev: v0.12.0  # Use the latest release
+#       rev: <revision>  # Pin a release or commit containing these hooks
 #       hooks:
 #         - id: qryon
 #           # Optional: customize severity threshold
@@ -18,14 +18,15 @@
 #       hooks:
 #         - id: qryon
 #           name: Qryon Security Scanner
-#           entry: qryon analyze --format github
+#           entry: qryon scan . --format github --changed-only --base HEAD
 #           language: system
-#           types_or: [javascript, typescript, python, rust, go, java]
+#           pass_filenames: false
+#           types_or: [javascript, jsx, ts, tsx, python, rust, go, java]
 
 - id: qryon
   name: Qryon Security Scanner
   description: Static security analyzer for polyglot projects
-  entry: qryon analyze --format github
+  entry: qryon scan . --format github --changed-only --base HEAD
   language: system
   types_or:
     - javascript
@@ -36,8 +37,8 @@
     - rust
     - go
     - java
-  pass_filenames: true
-  require_serial: false
+  # scan accepts one root. During a commit pre-commit hides unstaged edits.
+  pass_filenames: false
 
 - id: qryon-all
   name: Qryon Security Scanner (Full Scan)
@@ -50,7 +51,7 @@
 - id: qryon-sarif
   name: Qryon Security Scanner (SARIF)
   description: Generate SARIF output for CI/CD integration
-  entry: qryon scan --format sarif --output-file qryon-results.sarif
+  entry: qryon scan . --format sarif --output qryon-results.sarif
   language: system
   pass_filenames: false
   always_run: true
