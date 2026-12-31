@@ -1,0 +1,60 @@
+name: PR Checks
+
+# Runs PR code, so it uses pull_request: read-only token, no secrets for forks.
+on:
+  pull_request:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  npm-wrapper:
+    name: npm wrapper (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 14 } # oldest version package.json supports
+          - { os: ubuntu-latest, node: 22 }
+          - { os: windows-latest, node: 22 }
+    defaults:
+      run:
+        shell: bash
+        working-directory: npm
+    steps:
+      # persist-credentials: false fails here because external/semgrep-rules has
+      # no URL in .gitmodules. The saved token is read-only.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Check syntax
+        run: |
+          node --check install.js
+          node --check bin/qryon-wrapper.js
+      - name: Install the released binary and run npm test
+        run: |
+          version=$(node -p "require('./package.json').version")
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://github.com/bumahkib7/qryon/releases/tag/v${version}")
+          if [ "$status" = "404" ]; then
+            echo "::notice::v${version} is not released yet, so the install test was skipped."
+            exit 0
+          fi
+          node install.js
+          npm test
+
+  dependency-review:
+    name: New dependency vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
