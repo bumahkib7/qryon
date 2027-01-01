@@ -87,7 +87,11 @@ function Install-FromSource {
         exit 1
     }
 
-    cargo install --git "https://github.com/$repo" rma-cli
+    # Cargo puts executables in <root>/bin. Use the same bin as the ZIP install.
+    cargo install --root (Split-Path -Parent $installDir) --git "https://github.com/$repo" rma-cli
+    if ($LASTEXITCODE -ne 0) {
+        throw "Cargo install failed with exit code $LASTEXITCODE"
+    }
     Write-Color "[✓] Installed via cargo" "Green"
 }
 
