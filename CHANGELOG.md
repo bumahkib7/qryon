@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Windows installer now installs source builds into the same directory as prebuilt binaries and stops if Cargo fails.
+
 ## [0.20.2] - 2026-12-31
 
 ### Security
