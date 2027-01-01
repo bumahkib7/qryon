@@ -134,10 +134,14 @@ function extractTarGz(buffer, destDir) {
 function extractZip(buffer, destDir) {
   withTempFile('qryon.zip', buffer, (tmpFile) => {
     if (process.platform === 'win32') {
+      // Keep paths out of PowerShell source, including names like O'Brien.
       execFileSync('powershell', [
-        '-command',
-        `Expand-Archive -Path '${tmpFile}' -DestinationPath '${destDir}'`
-      ], { stdio: 'pipe' });
+        '-NoProfile', '-NonInteractive', '-Command',
+        'Expand-Archive -LiteralPath $env:QRYON_ARCHIVE -DestinationPath $env:QRYON_DEST -ErrorAction Stop'
+      ], {
+        stdio: 'pipe',
+        env: { ...process.env, QRYON_ARCHIVE: tmpFile, QRYON_DEST: destDir },
+      });
     } else {
       execFileSync('unzip', ['-o', tmpFile, '-d', destDir], { stdio: 'pipe' });
     }
@@ -213,4 +217,4 @@ if (require.main === module) {
   install();
 }
 
-module.exports = { downloadFile, loadExpectedChecksum, verifyChecksum };
+module.exports = { downloadFile, extractZip, loadExpectedChecksum, verifyChecksum };

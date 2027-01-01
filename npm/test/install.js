@@ -5,12 +5,36 @@ const fs = require('fs');
 const https = require('https');
 const os = require('os');
 const path = require('path');
-const { downloadFile, loadExpectedChecksum, verifyChecksum } = require('../install');
+const { execFileSync } = require('child_process');
+const { downloadFile, extractZip, loadExpectedChecksum, verifyChecksum } = require('../install');
+
+function testWindowsZipPaths() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qryon test-'));
+  const dest = path.join(dir, "Sam's tools");
+  const previousTemp = process.env.TEMP;
+  try {
+    fs.mkdirSync(dest);
+    fs.writeFileSync(path.join(dir, 'sample.txt'), 'sample');
+    execFileSync('powershell', [
+      '-NoProfile', '-Command', 'Compress-Archive -LiteralPath sample.txt -DestinationPath sample.zip'
+    ], { cwd: dir });
+    // Brackets in the temporary archive path must not be treated as wildcards.
+    process.env.TEMP = path.join(dir, 'temp[1]');
+    fs.mkdirSync(process.env.TEMP);
+    extractZip(fs.readFileSync(path.join(dir, 'sample.zip')), dest);
+    assert.strictEqual(fs.readFileSync(path.join(dest, 'sample.txt'), 'utf8'), 'sample');
+  } finally {
+    if (previousTemp === undefined) delete process.env.TEMP;
+    else process.env.TEMP = previousTemp;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 const good = Buffer.from('real archive');
 const hash = crypto.createHash('sha256').update(good).digest('hex');
 
 async function main() {
+  if (process.platform === 'win32') testWindowsZipPaths();
   verifyChecksum(good, hash, 'a.tar.gz');
   assert.throws(() => verifyChecksum(Buffer.from('real archivf'), hash, 'a.tar.gz'), { code: 'CHECKSUM_MISMATCH' });
 
